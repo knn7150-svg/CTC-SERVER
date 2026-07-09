@@ -4,6 +4,8 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
+import { analyze } from "./cp-engine.js";
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -25,6 +27,19 @@ app.get("/health", (req, res) => {
     status: "healthy",
     time: new Date().toISOString()
   });
+});
+
+app.get("/ctc", (req, res) => {
+  const result = analyze({
+    pair: "GBPJPY",
+    trend: "down",
+    rsi: 42,
+    nearResistance: true,
+    nearSupport: false,
+    maState: "aligned"
+  });
+
+  res.json(result);
 });
 
 app.listen(PORT, () => {
