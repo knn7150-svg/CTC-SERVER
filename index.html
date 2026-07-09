@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>CTC Engine</title>
+</head>
+
+<body>
+
+<h1>CTC Engine β</h1>
+
+<button onclick="run()">判定する</button>
+
+<pre id="result"></pre>
+
+<script>
+
+async function run(){
+
+const res = await fetch("https://ctc-server-ad6l.onrender.com/ctc");
+
+const data = await res.json();
+
+document.getElementById("result").textContent =
+JSON.stringify(data,null,2);
+
+}
+
+</script>
+
+</body>
+</html>
