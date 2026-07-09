@@ -15,11 +15,11 @@ export function analyze(data = {}) {
   if (trend === "up") {
     score += 15;
     reasons.push("上昇トレンド優勢");
-  }
-
-  if (trend === "down") {
+  } else if (trend === "down") {
     score += 15;
     reasons.push("下降トレンド優勢");
+  } else {
+    reasons.push("トレンドは中立");
   }
 
   if (maState === "aligned") {
@@ -29,51 +29,4 @@ export function analyze(data = {}) {
 
   if (nearSupport) {
     score += 10;
-    reasons.push("サポート付近で反発候補");
-  }
-
-  if (nearResistance) {
-    score += 10;
-    reasons.push("抵抗帯付近で反発候補");
-  }
-
-  if (rsi !== null) {
-    if (rsi >= 70) {
-      reasons.push("RSI高め。上値追いは注意");
-      score -= 5;
-    } else if (rsi <= 30) {
-      reasons.push("RSI低め。下値追いは注意");
-      score -= 5;
-    } else {
-      reasons.push("RSIは中立圏");
-    }
-  }
-
-  let signal = "WAIT";
-  let direction = "NONE";
-
-  if (score >= 80) {
-    signal = "GO";
-    direction = trend === "down" || nearResistance ? "LOW" : "HIGH";
-  } else if (score <= 40) {
-    signal = "STOP";
-  }
-
-  return {
-    app: "CTC",
-    engine: "CP Engine v1",
-    pair,
-    price,
-    signal,
-    direction,
-    score,
-    confidence: Math.min(score, 95),
-    reasons,
-    message:
-      signal === "GO"
-        ? "相棒、条件はかなり揃ってる。だが最後はチャート確認だ。"
-        : signal === "WAIT"
-        ? "まだ待ちだ相棒。波が整うまで引き付けよう。"
-        : "今は危険だ。ついてないぜ…。見送りだ相棒。"
-  };
-}
+    reasons.push("
