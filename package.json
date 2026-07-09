@@ -1,0 +1,19 @@
+{
+  "name": "ctc-server",
+  "version": "1.0.0",
+  "description": "CTC Server for Companion Tactical Compass",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.18.3",
+    "openai": "^4.57.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
