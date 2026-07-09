@@ -42,6 +42,11 @@ app.get("/ctc", (req, res) => {
   res.json(result);
 });
 
+app.post("/analyze", (req, res) => {
+  const result = analyze(req.body);
+  res.json(result);
+});
+
 app.listen(PORT, () => {
   console.log(`CTC Server running on port ${PORT}`);
 });
