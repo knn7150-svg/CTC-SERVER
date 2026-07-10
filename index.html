@@ -58,6 +58,39 @@ li{margin-bottom:6px}.message{color:#cbd5e1;line-height:1.6}
 <option value="mixed">MA混合</option>
 </select>
 
+  <label>チャート画像（β）</label>
+
+<input
+  id="chartImage"
+  type="file"
+  accept="image/*"
+  onchange="previewImage(event)"
+>
+
+<div style="margin-top:12px;">
+  <img
+    id="preview"
+    style="
+      width:100%;
+      border-radius:14px;
+      display:none;
+      border:2px solid #333;
+    "
+  >
+</div>
+
+<button
+  type="button"
+  onclick="visionAnalyze()"
+  style="
+    margin-top:12px;
+    background:#3b82f6;
+    color:white;
+  "
+>
+📷 画像解析（β）
+</button>
+
 <button onclick="run()">CTC判定する</button>
 
 <div id="result"></div>
@@ -104,6 +137,23 @@ async function run(){
     area.innerHTML = "エラー：CTCサーバーと通信できなかった。";
   }
 }
-</script>
+
+function previewImage(event){
+
+  const img = document.getElementById("preview");
+
+  img.src = URL.createObjectURL(event.target.files[0]);
+
+  img.style.display = "block";
+
+}
+
+function visionAnalyze(){
+
+  alert("次のバージョンでVision解析を接続します😎");
+
+}
+
+</script> 
 </body>
 </html>
