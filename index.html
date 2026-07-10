@@ -1,9 +1,10 @@
 async function visionAnalyze() {
+
   const input = document.getElementById("chartImage");
   const area = document.getElementById("result");
 
-  if (!input.files || !input.files[0]) {
-    alert("先にチャート画像を選択してくれ相棒");
+  if (!input.files.length) {
+    alert("先にチャート画像を選択してくれ相棒😎");
     return;
   }
 
@@ -13,84 +14,90 @@ async function visionAnalyze() {
   formData.append("image", input.files[0]);
 
   try {
-    const res = await fetch(
-      "https://ctc-server-ad6l.onrender.com/vision",
-      {
-        method: "POST",
-        body: formData
-      }
-    );
+
+    const res = await fetch("https://CTC-SERVERのURL/vision", {
+      method: "POST",
+      body: formData
+    });
 
     const data = await res.json();
 
-    if (!res.ok) {
-      throw new Error(data.detail || data.error || "画像解析に失敗");
+    if (res.ok) {
+
+      const signal =
+        data.signal === "GO"
+          ? "GO"
+          : data.signal === "STOP"
+          ? "STOP"
+          : "WAIT";
+
+      const cls =
+        data.signal === "GO"
+          ? "go"
+          : data.signal === "STOP"
+          ? "stop"
+          : "wait";
+
+      const reasons = Array.isArray(data.reasons)
+        ? data.reasons
+        : [];
+
+      const warnings =
+        Array.isArray(data.vision?.warnings)
+          ? data.vision.warnings
+          : [];
+
+      area.innerHTML = `
+<h2 class="${cls}">${signal}</h2>
+
+<div class="grid">
+<div class="box"><div class="label">方向</div>${data.direction ?? "NONE"}</div>
+<div class="box"><div class="label">通貨ペア</div>${data.pair ?? "UNKNOWN"}</div>
+<div class="box"><div class="label">CTC SCORE</div>${data.score ?? "--"}</div>
+<div class="box"><div class="label">信頼度</div>${data.confidence ?? "--"}%</div>
+</div>
+
+<h3>理由</h3>
+<ul>
+${reasons.map(r=>`<li>${r}</li>`).join("")}
+</ul>
+
+${
+data.vision?.summary
+? `
+<h3>画像解析</h3>
+<p>${data.vision.summary}</p>
+
+${
+warnings.length
+? `
+<h3>注意点</h3>
+<ul>
+${warnings.map(w=>`<li>${w}</li>`).join("")}
+</ul>
+`
+: ""
+}
+`
+: ""
+}
+
+<div class="message">
+${data.message ?? ""}
+</div>
+`;
+
+    } else {
+
+      area.innerHTML = "エラー：" + (data.error || "Vision解析失敗");
+
     }
 
-    const cls =
-      data.signal === "GO"
-        ? "go"
-        : data.signal === "STOP"
-        ? "stop"
-        : "wait";
-
-    const reasons = Array.isArray(data.reasons)
-      ? data.reasons
-      : [];
-
-    const warnings = Array.isArray(data.vision?.warnings)
-      ? data.vision.warnings
-      : [];
-
-    area.innerHTML = `
-      <div class="signal ${cls}">${data.signal ?? "WAIT"}</div>
-
-      <div class="grid">
-        <div class="box">
-          <div class="label">方向</div>
-          <div class="value">${data.direction ?? "NONE"}</div>
-        </div>
-
-        <div class="box">
-          <div class="label">通貨ペア</div>
-          <div class="value">${data.pair ?? "UNKNOWN"}</div>
-        </div>
-
-        <div class="box">
-          <div class="label">CTC SCORE</div>
-          <div class="value">${data.score ?? "--"}</div>
-        </div>
-
-        <div class="box">
-          <div class="label">信頼度</div>
-          <div class="value">${data.confidence ?? "--"}%</div>
-        </div>
-      </div>
-
-      <h3>理由</h3>
-      <ul>
-        ${reasons.map(r => `<li>${r}</li>`).join("")}
-      </ul>
-
-      ${
-        data.vision?.summary
-          ? `<h3>画像解析</h3>
-             <div class="message">${data.vision.summary}</div>`
-          : ""
-      }
-
-      ${
-        warnings.length
-          ? `<h3>注意点</h3>
-             <ul>${warnings.map(w => `<li>${w}</li>`).join("")}</ul>`
-          : ""
-      }
-
-      <div class="message">${data.message ?? ""}</div>
-    `;
   } catch (error) {
+
     console.error(error);
-    area.innerHTML =
-      `エラー：${error.message}`;
+    area.innerHTML = "CTCサーバーへ接続できなかった";
+
   }
+
 }
