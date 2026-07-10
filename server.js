@@ -1,10 +1,22 @@
+import multer from "multer";
+import OpenAI from "openai";
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import { analyze } from "./cp-engine.js";
 
 dotenv.config();
 
-import { analyze } from "./cp-engine.js";
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY
+});
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 10 * 1024 * 1024
+  }
+});
 
 const app = express();
 const PORT = process.env.PORT || 3000;
