@@ -183,4 +183,389 @@
     .loading {
       padding: 18px 0;
       color: #cbd5e1;
-      font-weight
+      font-weight: bold;
+    }
+
+    .error {
+      margin-top: 16px;
+      padding: 14px;
+      color: #fecaca;
+      background: #451a1a;
+      border-radius: 12px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="card">
+
+    <h1>CTC Search β</h1>
+
+    <div class="sub">
+      Chappy Tactical Compass / CP Engine
+    </div>
+
+    <div class="section">
+
+      <h3>📷 チャート画像解析</h3>
+
+      <label for="chartImage">
+        チャート画像
+      </label>
+
+      <input
+        id="chartImage"
+        type="file"
+        accept="image/*"
+        onchange="previewImage(event)"
+      >
+
+      <img
+        id="preview"
+        alt="チャート画像プレビュー"
+      >
+
+      <button
+        type="button"
+        class="vision-button"
+        onclick="visionAnalyze()"
+      >
+        📷 画像解析（β）
+      </button>
+
+    </div>
+
+    <div class="section">
+
+      <h3>✍️ 手入力判定</h3>
+
+      <label for="pair">
+        通貨ペア
+      </label>
+
+      <select id="pair">
+        <option value="USDJPY">USDJPY</option>
+        <option value="GBPJPY">GBPJPY</option>
+        <option value="EURUSD">EURUSD</option>
+        <option value="EURJPY">EURJPY</option>
+      </select>
+
+      <label for="trend">
+        トレンド方向
+      </label>
+
+      <select id="trend">
+        <option value="up">上昇 / up</option>
+        <option value="down">下降 / down</option>
+        <option value="neutral">中立 / neutral</option>
+      </select>
+
+      <label for="rsi">
+        RSI
+      </label>
+
+      <input
+        id="rsi"
+        type="number"
+        min="0"
+        max="100"
+        value="50"
+      >
+
+      <div class="row">
+
+        <label class="check">
+          <input
+            id="nearSupport"
+            type="checkbox"
+          >
+          サポート付近
+        </label>
+
+        <label class="check">
+          <input
+            id="nearResistance"
+            type="checkbox"
+          >
+          レジスタンス付近
+        </label>
+
+      </div>
+
+      <label for="maState">
+        MA状態
+      </label>
+
+      <select id="maState">
+        <option value="aligned">MA一致</option>
+        <option value="mixed">MA混合</option>
+      </select>
+
+      <button
+        type="button"
+        class="manual-button"
+        onclick="runManualAnalysis()"
+      >
+        CTC判定する
+      </button>
+
+    </div>
+
+    <div id="result"></div>
+
+  </div>
+
+  <script>
+    const SERVER_URL =
+      "https://ctc-server-ad6l.onrender.com";
+
+    function previewImage(event) {
+      const file = event.target.files[0];
+      const preview = document.getElementById("preview");
+
+      if (!file) {
+        preview.style.display = "none";
+        preview.removeAttribute("src");
+        return;
+      }
+
+      preview.src = URL.createObjectURL(file);
+      preview.style.display = "block";
+    }
+
+    function renderResult(data) {
+      const area = document.getElementById("result");
+
+      const signal =
+        data.signal === "GO"
+          ? "GO"
+          : data.signal === "STOP"
+          ? "STOP"
+          : "WAIT";
+
+      const signalClass =
+        signal === "GO"
+          ? "go"
+          : signal === "STOP"
+          ? "stop"
+          : "wait";
+
+      const reasons =
+        Array.isArray(data.reasons)
+          ? data.reasons
+          : [];
+
+      const warnings =
+        Array.isArray(data.vision?.warnings)
+          ? data.vision.warnings
+          : [];
+
+      const reasonsHtml =
+        reasons.length > 0
+          ? reasons
+              .map(reason => `<li>${escapeHtml(reason)}</li>`)
+              .join("")
+          : "<li>理由データなし</li>";
+
+      const warningsHtml =
+        warnings.length > 0
+          ? `
+            <h3>⚠️ 注意点</h3>
+            <ul>
+              ${warnings
+                .map(warning => `<li>${escapeHtml(warning)}</li>`)
+                .join("")}
+            </ul>
+          `
+          : "";
+
+      const summaryHtml =
+        data.vision?.summary
+          ? `
+            <h3>🧠 画像解析</h3>
+            <div class="message">
+              ${escapeHtml(data.vision.summary)}
+            </div>
+          `
+          : "";
+
+      area.innerHTML = `
+        <div class="signal ${signalClass}">
+          ${signal}
+        </div>
+
+        <div class="grid">
+
+          <div class="box">
+            <div class="label">方向</div>
+            <div class="value">
+              ${escapeHtml(data.direction ?? "NONE")}
+            </div>
+          </div>
+
+          <div class="box">
+            <div class="label">通貨ペア</div>
+            <div class="value">
+              ${escapeHtml(data.pair ?? "UNKNOWN")}
+            </div>
+          </div>
+
+          <div class="box">
+            <div class="label">CTC SCORE</div>
+            <div class="value">
+              ${data.score ?? "--"}
+            </div>
+          </div>
+
+          <div class="box">
+            <div class="label">信頼度</div>
+            <div class="value">
+              ${data.confidence ?? "--"}%
+            </div>
+          </div>
+
+        </div>
+
+        <h3>理由</h3>
+
+        <ul>
+          ${reasonsHtml}
+        </ul>
+
+        ${summaryHtml}
+
+        ${warningsHtml}
+
+        <div class="message">
+          ${escapeHtml(data.message ?? "")}
+        </div>
+      `;
+    }
+
+    async function runManualAnalysis() {
+      const area = document.getElementById("result");
+
+      const payload = {
+        pair: document.getElementById("pair").value,
+        trend: document.getElementById("trend").value,
+        rsi: Number(
+          document.getElementById("rsi").value
+        ),
+        nearSupport:
+          document.getElementById("nearSupport").checked,
+        nearResistance:
+          document.getElementById("nearResistance").checked,
+        maState:
+          document.getElementById("maState").value
+      };
+
+      area.innerHTML =
+        `<div class="loading">CTC判定中...</div>`;
+
+      try {
+        const response = await fetch(
+          `${SERVER_URL}/analyze`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(payload)
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.detail ||
+            data.error ||
+            "手入力判定に失敗した"
+          );
+        }
+
+        renderResult(data);
+
+      } catch (error) {
+        console.error(error);
+
+        area.innerHTML = `
+          <div class="error">
+            エラー：${escapeHtml(error.message)}
+          </div>
+        `;
+      }
+    }
+
+    async function visionAnalyze() {
+      const input =
+        document.getElementById("chartImage");
+
+      const area =
+        document.getElementById("result");
+
+      const file =
+        input.files && input.files[0];
+
+      if (!file) {
+        alert(
+          "先にチャート画像を選択してくれ相棒"
+        );
+        return;
+      }
+
+      area.innerHTML = `
+        <div class="loading">
+          CTC Visionが画像を解析中...
+        </div>
+      `;
+
+      const formData = new FormData();
+      formData.append("image", file);
+
+      try {
+        const response = await fetch(
+          `${SERVER_URL}/vision`,
+          {
+            method: "POST",
+            body: formData
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.detail ||
+            data.error ||
+            "画像解析に失敗した"
+          );
+        }
+
+        renderResult(data);
+
+      } catch (error) {
+        console.error(error);
+
+        area.innerHTML = `
+          <div class="error">
+            エラー：${escapeHtml(error.message)}
+          </div>
+        `;
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+  </script>
+
+</body>
+</html>
