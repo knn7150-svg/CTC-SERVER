@@ -1,159 +1,96 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CTC Search β</title>
-<style>
-body{margin:0;font-family:system-ui,sans-serif;background:#0b1020;color:white;padding:16px}
-.card{max-width:560px;margin:0 auto;background:#151b2e;border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-h1{margin:0;font-size:26px}
-.sub{color:#9aa4c7;margin:6px 0 18px}
-label{display:block;margin-top:12px;color:#cbd5e1;font-weight:bold}
-input,select{width:100%;padding:12px;border-radius:12px;border:0;margin-top:6px;font-size:16px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.check{display:flex;align-items:center;gap:8px;background:#0f172a;padding:10px;border-radius:12px;margin-top:10px}
-.check input{width:auto}
-button{width:100%;padding:15px;border:0;border-radius:14px;font-size:18px;font-weight:bold;background:#22c55e;color:#07120b;margin-top:18px}
-.signal{font-size:44px;font-weight:900;margin-top:18px}
-.go{color:#22c55e}.wait{color:#facc15}.stop{color:#ef4444}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
-.box{background:#0f172a;border-radius:14px;padding:12px}
-.label{color:#94a3b8;font-size:12px}
-.value{font-size:22px;font-weight:bold;margin-top:4px}
-li{margin-bottom:6px}.message{color:#cbd5e1;line-height:1.6}
-</style>
-</head>
-<body>
-<div class="card">
-<h1>CTC Search β</h1>
-<div class="sub">手入力判定 / CP Engine v1</div>
-
-<label>通貨ペア</label>
-<select id="pair">
-<option>USDJPY</option>
-<option>GBPJPY</option>
-<option>EURUSD</option>
-<option>BTCUSD</option>
-</select>
-
-<label>トレンド方向</label>
-<select id="trend">
-<option value="up">上昇 / up</option>
-<option value="down">下降 / down</option>
-<option value="neutral">中立 / neutral</option>
-</select>
-
-<label>RSI</label>
-<input id="rsi" type="number" value="50" />
-
-<div class="row">
-<label class="check"><input id="nearSupport" type="checkbox">サポート付近</label>
-<label class="check"><input id="nearResistance" type="checkbox">レジスタンス付近</label>
-</div>
-
-<label>MA状態</label>
-<select id="maState">
-<option value="aligned">MA一致</option>
-<option value="mixed">MA混合</option>
-</select>
-
-  <label>チャート画像（β）</label>
-
-<input
-  id="chartImage"
-  type="file"
-  accept="image/*"
-  onchange="previewImage(event)"
->
-
-<div style="margin-top:12px;">
-  <img
-    id="preview"
-    style="
-      width:100%;
-      border-radius:14px;
-      display:none;
-      border:2px solid #333;
-    "
-  >
-</div>
-
-<button
-  type="button"
-  onclick="visionAnalyze()"
-  style="
-    margin-top:12px;
-    background:#3b82f6;
-    color:white;
-  "
->
-📷 画像解析（β）
-</button>
-
-<button onclick="run()">CTC判定する</button>
-
-<div id="result"></div>
-</div>
-
-<script>
-async function run(){
+async function visionAnalyze() {
+  const input = document.getElementById("chartImage");
   const area = document.getElementById("result");
-  area.innerHTML = "判定中...";
 
-  const payload = {
-    pair: document.getElementById("pair").value,
-    trend: document.getElementById("trend").value,
-    rsi: Number(document.getElementById("rsi").value),
-    nearSupport: document.getElementById("nearSupport").checked,
-    nearResistance: document.getElementById("nearResistance").checked,
-    maState: document.getElementById("maState").value
-  };
+  if (!input.files || !input.files[0]) {
+    alert("先にチャート画像を選択してくれ相棒");
+    return;
+  }
 
-  try{
-    const res = await fetch("https://ctc-server-ad6l.onrender.com/analyze",{
-      method:"POST",
-      headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify(payload)
-    });
+  area.innerHTML = "画像を解析中...";
+
+  const formData = new FormData();
+  formData.append("image", input.files[0]);
+
+  try {
+    const res = await fetch(
+      "https://ctc-server-ad6l.onrender.com/vision",
+      {
+        method: "POST",
+        body: formData
+      }
+    );
 
     const data = await res.json();
 
-    const cls = data.signal === "GO" ? "go" : data.signal === "STOP" ? "stop" : "wait";
+    if (!res.ok) {
+      throw new Error(data.detail || data.error || "画像解析に失敗");
+    }
+
+    const cls =
+      data.signal === "GO"
+        ? "go"
+        : data.signal === "STOP"
+        ? "stop"
+        : "wait";
+
+    const reasons = Array.isArray(data.reasons)
+      ? data.reasons
+      : [];
+
+    const warnings = Array.isArray(data.vision?.warnings)
+      ? data.vision.warnings
+      : [];
 
     area.innerHTML = `
-      <div class="signal ${cls}">${data.signal}</div>
+      <div class="signal ${cls}">${data.signal ?? "WAIT"}</div>
+
       <div class="grid">
-        <div class="box"><div class="label">方向</div><div class="value">${data.direction}</div></div>
-        <div class="box"><div class="label">通貨ペア</div><div class="value">${data.pair}</div></div>
-        <div class="box"><div class="label">CTC SCORE</div><div class="value">${data.score}</div></div>
-        <div class="box"><div class="label">信頼度</div><div class="value">${data.confidence}%</div></div>
+        <div class="box">
+          <div class="label">方向</div>
+          <div class="value">${data.direction ?? "NONE"}</div>
+        </div>
+
+        <div class="box">
+          <div class="label">通貨ペア</div>
+          <div class="value">${data.pair ?? "UNKNOWN"}</div>
+        </div>
+
+        <div class="box">
+          <div class="label">CTC SCORE</div>
+          <div class="value">${data.score ?? "--"}</div>
+        </div>
+
+        <div class="box">
+          <div class="label">信頼度</div>
+          <div class="value">${data.confidence ?? "--"}%</div>
+        </div>
       </div>
+
       <h3>理由</h3>
-      <ul>${data.reasons.map(r=>`<li>${r}</li>`).join("")}</ul>
-      <div class="message">${data.message}</div>
+      <ul>
+        ${reasons.map(r => `<li>${r}</li>`).join("")}
+      </ul>
+
+      ${
+        data.vision?.summary
+          ? `<h3>画像解析</h3>
+             <div class="message">${data.vision.summary}</div>`
+          : ""
+      }
+
+      ${
+        warnings.length
+          ? `<h3>注意点</h3>
+             <ul>${warnings.map(w => `<li>${w}</li>`).join("")}</ul>`
+          : ""
+      }
+
+      <div class="message">${data.message ?? ""}</div>
     `;
-  }catch(e){
-    area.innerHTML = "エラー：CTCサーバーと通信できなかった。";
+  } catch (error) {
+    console.error(error);
+    area.innerHTML =
+      `エラー：${error.message}`;
   }
 }
-
-function previewImage(event){
-
-  const img = document.getElementById("preview");
-
-  img.src = URL.createObjectURL(event.target.files[0]);
-
-  img.style.display = "block";
-
-}
-
-function visionAnalyze(){
-
-  alert("次のバージョンでVision解析を接続します😎");
-
-}
-
-</script> 
-</body>
-</html>
